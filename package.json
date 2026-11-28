@@ -195,7 +195,8 @@
     "mysql2": "^3.23.1",
     "browserslist": "^4.28.7",
     "multer": "2.5.0",
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "effect": "^3.22.1"
   },
   "allowScripts": {
     "bcrypt@6.0.0": true,
