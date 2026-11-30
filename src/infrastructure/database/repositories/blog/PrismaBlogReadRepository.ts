@@ -82,6 +82,18 @@ export class PrismaBlogReadRepository implements IBlogReadRepository {
         return row ? PrismaBlogMapper.toDomain(row) : null
     }
 
+    // One indexed point lookup on the unique slug, selecting only the id: no
+    // content/excerpt transfer and no second query for tags (findBySlug's
+    // `include: { tags }` costs both). `isPublished` rides along as a filter on
+    // the already-found row, so a draft and a missing slug are the same `null`.
+    async existsPublishedBySlug(slug: string): Promise<boolean> {
+        const row = await this.prisma.client.blog.findUnique({
+            where: { slug, isPublished: true },
+            select: { id: true },
+        })
+        return row !== null
+    }
+
     async findBySlug(slug: string): Promise<Blog | null> {
         const row = await this.prisma.client.blog.findUnique({
             where: { slug },

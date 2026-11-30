@@ -57,6 +57,18 @@ export class PrismaProjectReadRepository implements IProjectReadRepository {
         return row ? ProjectMapper.toDomain(row) : null
     }
 
+    // One indexed point lookup on the unique slug, selecting only the id: no
+    // description transfer (findBySlug reads the whole row). `isPublished` rides
+    // along as a filter on the already-found row, so a draft and a missing slug
+    // are the same `null`.
+    async existsPublishedBySlug(slug: string): Promise<boolean> {
+        const row = await this.prisma.client.project.findUnique({
+            where: { slug, isPublished: true },
+            select: { id: true },
+        })
+        return row !== null
+    }
+
     async findBySlug(slug: string): Promise<Project | null> {
         const row = await this.prisma.client.project.findUnique({ where: { slug } })
         return row ? ProjectMapper.toDomain(row) : null

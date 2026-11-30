@@ -28,7 +28,7 @@ export function clientIpDebugMiddleware(logger: ClientIpDebugLogger) {
             `[DEBUG_CLIENT_IP] req.ip=${req.ip ?? 'undefined'} ` +
                 `req.ips=${JSON.stringify(req.ips)} ` +
                 `socket=${req.socket.remoteAddress ?? 'undefined'} ` +
-                `x-forwarded-for=${Array.isArray(forwardedFor) ? forwardedFor.join(' | ') : (forwardedFor ?? 'none')}`,
+                `x-forwarded-for=${JSON.stringify(forwardedFor ?? 'none')}`,
         )
         next()
     }

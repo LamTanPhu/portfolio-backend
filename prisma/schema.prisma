@@ -249,11 +249,13 @@ model Blog {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
   // Populated by blogs_search_vector_trigger (see migration
-  // 20260901010005_blog_search_vector) — BEFORE INSERT/UPDATE trigger,
+  // 20260905104931_blog_search_vector) — BEFORE INSERT/UPDATE trigger,
   // not application code, since Prisma's `Unsupported` type means the
-  // client can't read or write this column directly. Backed by a GIN
-  // index (blog_search_vector_idx), also added in that migration —
-  // without it, `search_vector @@ ...` would sequential-scan the table.
+  // client can't read or write this column directly. Backed by the GIN
+  // index declared below (blog_search_vector_idx) — without it,
+  // `search_vector @@ ...` would sequential-scan the table. The index MUST be
+  // declared here: when it was only created in raw SQL, Prisma saw it as drift
+  // and `migrate dev` generated a DROP INDEX migration (20260905105000).
   searchVector  Unsupported("tsvector")? @map("search_vector")
 
   userId        Int      @map("user_id")
@@ -267,6 +269,7 @@ model Blog {
   @@index([isPublished, publishedAt(desc)], map: "blog_published_desc_idx")        // Explicit descending
   @@index([createdAt(desc)], map: "blog_created_desc_idx")                         // Admin list
   @@index([userId], map: "blog_user_idx")
+  @@index([searchVector], type: Gin, map: "blog_search_vector_idx")                // Full-text search
   // Note: no explicit index on slug — @unique above already covers it
   // (previously duplicated as blog_slug_idx; dropped, see migration).
 

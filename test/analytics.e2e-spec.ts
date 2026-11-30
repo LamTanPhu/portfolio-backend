@@ -24,7 +24,11 @@ describe('Analytics (e2e)', () => {
     let accessToken: string
     let projectId: number
     let draftProjectId: number
-    const route = `/e2e-analytics-${Date.now()}`
+    let projectSlug: string
+    let draftProjectSlug: string
+    // Page views are only counted for real pages (see TrackPageViewCommand): a known
+    // public route, or a published blog/project slug.
+    const route = '/about'
 
     beforeAll(async () => {
         app = await createTestApp()
@@ -42,7 +46,7 @@ describe('Analytics (e2e)', () => {
                 isPublished: true,
             })
             .expect(201)
-        projectId = (res.body as { id: number }).id
+        ;({ id: projectId, slug: projectSlug } = res.body as { id: number; slug: string })
 
         const draft = await api(app)
             .post('/api/projects')
@@ -54,7 +58,7 @@ describe('Analytics (e2e)', () => {
                 isOpenSource: false,
             })
             .expect(201)
-        draftProjectId = (draft.body as { id: number }).id
+        ;({ id: draftProjectId, slug: draftProjectSlug } = draft.body as { id: number; slug: string })
     })
 
     afterAll(async () => {
@@ -75,9 +79,47 @@ describe('Analytics (e2e)', () => {
             await api(app).post('/api/analytics/page-view').send({ route: '/Has_Underscore!' }).expect(400)
         })
 
-        it('accepts a valid route with no auth required', async () => {
+        it('accepts a known public route with no auth required', async () => {
             const res = await api(app).post('/api/analytics/page-view').send({ route }).expect(201)
             expect((res.body as { success: boolean }).success).toBe(true)
+        })
+
+        it('accepts the detail route of a PUBLISHED project', async () => {
+            await api(app)
+                .post('/api/analytics/page-view')
+                .send({ route: `/projects/${projectSlug}` })
+                .expect(201)
+        })
+
+        // The table is public-writable: a well-formed route that is not a real page must
+        // NOT create a row, or anyone could grow page_views without bound.
+        it('rejects a well-formed route that is not a real page (404, nothing recorded)', async () => {
+            const junk = `/junk-${Date.now()}`
+            await api(app).post('/api/analytics/page-view').send({ route: junk }).expect(404)
+
+            const res = await api(app)
+                .get('/api/analytics/page-views')
+                .set(...authHeader(accessToken))
+                .expect(200)
+            expect((res.body as { route: string }[]).some((p) => p.route === junk)).toBe(false)
+        })
+
+        it('rejects the detail route of a slug that does not exist', async () => {
+            await api(app).post('/api/analytics/page-view').send({ route: '/blog/no-such-post-anywhere' }).expect(404)
+            await api(app).post('/api/analytics/page-view').send({ route: '/projects/no-such-project' }).expect(404)
+        })
+
+        // SECURITY: same rule as project-view — a draft must look exactly like a missing slug.
+        it('rejects the detail route of an UNPUBLISHED project, exactly like a missing one', async () => {
+            await api(app)
+                .post('/api/analytics/page-view')
+                .send({ route: `/projects/${draftProjectSlug}` })
+                .expect(404)
+        })
+
+        it('does not track admin or unknown sections', async () => {
+            await api(app).post('/api/analytics/page-view').send({ route: '/admin/blog' }).expect(404)
+            await api(app).post('/api/analytics/page-view').send({ route: '/wp-admin' }).expect(404)
         })
     })
 

@@ -37,6 +37,7 @@ export class AnalyticsController {
     @Throttle({ default: { limit: 20, ttl: 60_000 } })
     @ApiOperation({ summary: 'Track a page view — called by frontend on navigation' })
     @ApiResponse({ status: 201, description: 'Page view recorded' })
+    @ApiResponse({ status: 404, description: 'Not a tracked page (unknown route, or an unpublished slug)' })
     async trackPage(@Body() dto: TrackPageViewDto): Promise<{ success: boolean }> {
         await this.trackPageView.execute(dto.route)
         return { success: true }

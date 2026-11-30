@@ -61,5 +61,10 @@ import { CacheInfrastructureModule } from '../../../infrastructure/cache/cache.m
         UpdateBlogCommand,
         DeleteBlogCommand,
     ],
+
+    // IBlogReadRepository exported for AnalyticsModule's TrackPageViewCommand, which
+    // checks that a /blog/<slug> route belongs to a published post before counting it
+    // (same pattern ProjectModule uses for IProjectReadRepository).
+    exports: [{ provide: 'IBlogReadRepository', useExisting: PrismaBlogReadRepository }],
 })
 export class BlogModule {}

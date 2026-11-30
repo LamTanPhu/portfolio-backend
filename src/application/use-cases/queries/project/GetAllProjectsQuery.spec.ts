@@ -11,6 +11,7 @@ const repo = {
     findPublished: jest.fn(),
     findById: jest.fn(),
     findBySlug: jest.fn(),
+    existsPublishedBySlug: jest.fn(),
 }
 
 const summary = (id: number, isPublished: boolean) => ({

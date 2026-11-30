@@ -115,6 +115,33 @@ describe('PrismaProjectReadRepository', () => {
         })
     })
 
+    describe('existsPublishedBySlug', () => {
+        it('is ONE id-only lookup on the unique slug, filtered to published rows', async () => {
+            mockClient.project.findUnique.mockResolvedValue({ id: 3 })
+
+            const result = await repo.existsPublishedBySlug('my-portfolio-backend')
+
+            expect(result).toBe(true)
+            expect(mockClient.project.findUnique).toHaveBeenCalledTimes(1)
+            expect(mockClient.project.findUnique).toHaveBeenCalledWith({
+                where: { slug: 'my-portfolio-backend', isPublished: true },
+                select: { id: true },
+            })
+        })
+
+        it('returns false for a draft or a missing slug alike (both come back as no row)', async () => {
+            mockClient.project.findUnique.mockResolvedValue(null)
+
+            await expect(repo.existsPublishedBySlug('draft-or-missing')).resolves.toBe(false)
+        })
+
+        it('propagates a database failure', async () => {
+            mockClient.project.findUnique.mockRejectedValue(new Error('db down'))
+
+            await expect(repo.existsPublishedBySlug('x')).rejects.toThrow('db down')
+        })
+    })
+
     describe('findBySlug', () => {
         it('maps a found row via ProjectMapper', async () => {
             const row = makeFullRow()

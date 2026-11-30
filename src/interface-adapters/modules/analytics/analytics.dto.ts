@@ -28,6 +28,10 @@ import { ApiProperty } from '@nestjs/swagger'
 // NOTE: The allowlist regex is intentional — it is better to be strict here
 // and adjust as needed, rather than open by default. If your frontend uses
 // query strings in the route value, expand the pattern accordingly.
+//
+// This is a SHAPE check only. Whether the route is a real page (a known public
+// route, or a published blog/project slug) is decided by TrackPageViewCommand —
+// shape alone would still let anyone create unlimited page_views rows.
 // =============================================================================
 export class TrackPageViewDto {
     @ApiProperty({

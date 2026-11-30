@@ -12,6 +12,10 @@ import type { BlogSummary } from '../../projections/BlogSummary'
 // - excludes large content field
 //
 // findById and findBySlug return full Blog aggregate.
+//
+// existsPublishedBySlug answers ONE yes/no question with a single indexed
+// lookup that reads no content and no tags — use it instead of findBySlug()
+// whenever only existence + published state matters (e.g. page-view tracking).
 // =============================================================================
 export interface IBlogReadRepository {
     findPublished(): Promise<BlogSummary[]>
@@ -20,4 +24,5 @@ export interface IBlogReadRepository {
 
     findById(id: number): Promise<Blog | null>
     findBySlug(slug: string): Promise<Blog | null>
+    existsPublishedBySlug(slug: string): Promise<boolean>
 }

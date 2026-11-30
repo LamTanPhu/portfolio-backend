@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common'
 import { AuthModule } from '../auth/auth.module'
+import { BlogModule } from '../blog/blog.module'
 import { ProjectModule } from '../project/project.module'
 import { AnalyticsController } from './analytics.controller'
 import { GetPageViewsQuery } from '../../../application/use-cases/queries/analytics/GetPageViewsQuery'
@@ -10,6 +11,7 @@ import { TrackResumeDownloadCommand } from '../../../application/use-cases/comma
 import { PrismaPageViewRepository } from '../../../infrastructure/database/repositories/PrismaPageViewRepository'
 import { PrismaProjectViewRepository } from '../../../infrastructure/database/repositories/PrismaProjectViewRepository'
 import { PrismaResumeDownloadRepository } from '../../../infrastructure/database/repositories/PrismaResumeDownloadRepository'
+import type { IBlogReadRepository } from '../../../domain/repositories/blog/IBlogReadRepository'
 import type { IProjectReadRepository } from '../../../domain/repositories/project/IProjectReadRepository'
 
 // =============================================================================
@@ -19,9 +21,11 @@ import type { IProjectReadRepository } from '../../../domain/repositories/projec
 // ProjectModule imported — TrackProjectViewCommand and GetProjectViewsQuery
 // both need IProjectReadRepository to check project existence (exported by
 // ProjectModule) before writing/reading a project's view data.
+// BlogModule imported — TrackPageViewCommand needs IBlogReadRepository (exported
+// by BlogModule) to confirm a /blog/<slug> route is a real, published post.
 // =============================================================================
 @Module({
-    imports: [AuthModule, ProjectModule],
+    imports: [AuthModule, ProjectModule, BlogModule],
     controllers: [AnalyticsController],
     providers: [
         // ─── Repositories ───────────────────────────────────────────────────────
@@ -48,8 +52,12 @@ import type { IProjectReadRepository } from '../../../domain/repositories/projec
         },
         {
             provide: TrackPageViewCommand,
-            useFactory: (repo: PrismaPageViewRepository) => new TrackPageViewCommand(repo),
-            inject: [PrismaPageViewRepository],
+            useFactory: (
+                repo: PrismaPageViewRepository,
+                blogRepo: IBlogReadRepository,
+                projectRepo: IProjectReadRepository,
+            ) => new TrackPageViewCommand(repo, blogRepo, projectRepo),
+            inject: [PrismaPageViewRepository, 'IBlogReadRepository', 'IProjectReadRepository'],
         },
         {
             provide: TrackResumeDownloadCommand,

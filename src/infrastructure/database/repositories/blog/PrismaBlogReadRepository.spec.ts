@@ -116,6 +116,44 @@ describe('PrismaBlogReadRepository', () => {
         })
     })
 
+    describe('existsPublishedBySlug', () => {
+        it('is ONE id-only lookup on the unique slug, filtered to published rows', async () => {
+            mockClient.blog.findUnique.mockResolvedValue({ id: 7 })
+
+            const result = await repo.existsPublishedBySlug('clean-architecture-nestjs')
+
+            expect(result).toBe(true)
+            expect(mockClient.blog.findUnique).toHaveBeenCalledTimes(1)
+            expect(mockClient.blog.findUnique).toHaveBeenCalledWith({
+                where: { slug: 'clean-architecture-nestjs', isPublished: true },
+                select: { id: true },
+            })
+        })
+
+        it('never reads content or tags (no include, no wide select)', async () => {
+            mockClient.blog.findUnique.mockResolvedValue({ id: 7 })
+
+            await repo.existsPublishedBySlug('x')
+
+            const calls = mockClient.blog.findUnique.mock.calls as [Record<string, unknown>][]
+            const [[args]] = calls
+            expect(args).not.toHaveProperty('include')
+            expect(args.select).toEqual({ id: true })
+        })
+
+        it('returns false for a draft or a missing slug alike (both come back as no row)', async () => {
+            mockClient.blog.findUnique.mockResolvedValue(null)
+
+            await expect(repo.existsPublishedBySlug('draft-or-missing')).resolves.toBe(false)
+        })
+
+        it('propagates a database failure', async () => {
+            mockClient.blog.findUnique.mockRejectedValue(new Error('db down'))
+
+            await expect(repo.existsPublishedBySlug('x')).rejects.toThrow('db down')
+        })
+    })
+
     describe('findBySlug', () => {
         it('includes tags and maps a found row via PrismaBlogMapper', async () => {
             const row = makeDetailRow()

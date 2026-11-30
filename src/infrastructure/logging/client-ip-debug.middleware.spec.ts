@@ -27,7 +27,7 @@ describe('clientIpDebugMiddleware', () => {
         expect(line).toContain('req.ip=203.0.113.9')
         expect(line).toContain('req.ips=["198.51.100.2"]')
         expect(line).toContain('socket=10.0.0.5')
-        expect(line).toContain('x-forwarded-for=203.0.113.9, 198.51.100.2')
+        expect(line).toContain('x-forwarded-for="203.0.113.9, 198.51.100.2"')
     })
 
     it('copes with a missing header, a missing ip and an array-valued header', () => {
@@ -43,8 +43,8 @@ describe('clientIpDebugMiddleware', () => {
         )
 
         expect(logger.warn.mock.calls[0]?.[0]).toContain('req.ip=undefined')
-        expect(logger.warn.mock.calls[0]?.[0]).toContain('x-forwarded-for=none')
-        expect(logger.warn.mock.calls[1]?.[0]).toContain('x-forwarded-for=1.1.1.1 | 2.2.2.2')
+        expect(logger.warn.mock.calls[0]?.[0]).toContain('x-forwarded-for="none"')
+        expect(logger.warn.mock.calls[1]?.[0]).toContain('x-forwarded-for=["1.1.1.1","2.2.2.2"]')
     })
 
     it('always hands control on to the next handler', () => {
