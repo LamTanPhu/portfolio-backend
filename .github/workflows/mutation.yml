@@ -36,7 +36,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: 'npm'
 
       - name: Install dependencies
@@ -45,7 +45,11 @@ jobs:
       - name: Generate Prisma Client
         run: npx prisma generate
 
+      # Same flag CI sets for every Jest run: the @nestjs/* ESM-only builds can't
+      # be require()d without it, and Stryker's jest runner inherits the env.
       - name: Run Stryker
+        env:
+          NODE_OPTIONS: --experimental-vm-modules
         run: npm run test:mutation
 
       - name: Upload mutation report

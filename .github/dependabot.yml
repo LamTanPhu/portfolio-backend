@@ -20,6 +20,8 @@ updates:
       schedule:
           interval: "weekly"
           day: "monday"
+      cooldown:
+          default-days: 7
       open-pull-requests-limit: 5
       commit-message:
           prefix: "chore(deps)"
@@ -58,6 +60,8 @@ updates:
       schedule:
           interval: "weekly"
           day: "monday"
+      cooldown:
+          default-days: 7
       open-pull-requests-limit: 5
       commit-message:
           prefix: "chore(ci)"
@@ -67,6 +71,28 @@ updates:
                   - "*"
               update-types: ["patch", "minor"]
 
+    # The app's own Dockerfile (node base image).
+    - package-ecosystem: "docker"
+      directory: "/"
+      schedule:
+          interval: "weekly"
+          day: "monday"
+      cooldown:
+          default-days: 7
+      commit-message:
+          prefix: "chore(ci)"
+
+    # Images used by compose.yaml (the Postgres container).
+    - package-ecosystem: "docker-compose"
+      directory: "/"
+      schedule:
+          interval: "weekly"
+          day: "monday"
+      cooldown:
+          default-days: 7
+      commit-message:
+          prefix: "chore(ci)"
+
     # Optional Jenkins lab (jenkins/): its image's base layers and the throwaway
     # Postgres container. Separate ecosystems, because Dependabot reads Dockerfiles
     # and compose files differently.
@@ -75,6 +101,8 @@ updates:
       schedule:
           interval: "weekly"
           day: "monday"
+      cooldown:
+          default-days: 7
       commit-message:
           prefix: "chore(ci)"
 
@@ -83,5 +111,7 @@ updates:
       schedule:
           interval: "weekly"
           day: "monday"
+      cooldown:
+          default-days: 7
       commit-message:
           prefix: "chore(ci)"

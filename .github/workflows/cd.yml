@@ -30,14 +30,32 @@ on:
 
 permissions: {}
 
+# Never run two deploys at once; let a running one finish instead of cancelling it mid-deploy.
+concurrency:
+  group: cd-render
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Deploy to Render
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     if: github.event.workflow_run.conclusion == 'success'
+    # Mapped to env so the step can test it (secrets can't be used in `if:`) and
+    # so the URL is never interpolated into the script text.
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
 
     steps:
+      # Skips cleanly (green) when no hook is configured — e.g. if the backend runs
+      # from Docker on your own machine and Render isn't used — instead of failing
+      # `curl` with an empty URL and putting a red X on every push to main.
       - name: Trigger Render deploy
+        if: ${{ env.RENDER_DEPLOY_HOOK_URL != '' }}
         run: |
           curl --fail --silent --show-error \
-            -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+            -X POST "$RENDER_DEPLOY_HOOK_URL"
+
+      - name: No deploy hook configured
+        if: ${{ env.RENDER_DEPLOY_HOOK_URL == '' }}
+        run: echo "::notice::RENDER_DEPLOY_HOOK_URL is not set; skipping deploy."

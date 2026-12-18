@@ -26,7 +26,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version-file: .nvmrc
           cache: 'npm'
 
       - name: Install dependencies
@@ -91,6 +91,31 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Verifies the container build itself. Unit tests and e2e never touch the
+  # Dockerfile, so a broken image (or a compose file that no longer parses)
+  # would otherwise only show up the day you try to deploy.
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Build migrate stage
+        run: docker build --target migrate -t portfolio-backend-migrate .
+
+      - name: Build runtime stage
+        run: docker build --target runtime -t portfolio-backend .
+
+      # config -q only parses and interpolates; nothing is started. The example
+      # file stands in for the real (gitignored) .env.docker.
+      - name: Validate compose file
+        run: |
+          cp .env.docker.example .env.docker
+          docker compose config -q
 
   # NEW: integration/e2e job — separate from the unit-test job above
   # because it needs a real Postgres instance, which the unit tests
@@ -161,7 +186,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version-file: .nvmrc
           cache: 'npm'
 
       - name: Install dependencies
