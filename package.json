@@ -21,7 +21,7 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@keyv/redis": "^5.1.6",
+    "@keyv/redis": "^6.2.0",
     "@nestjs/cache-manager": "^12.0.5",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
