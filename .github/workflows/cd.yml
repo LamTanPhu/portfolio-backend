@@ -1,25 +1,32 @@
-# CD — deploy to Render, gated behind CI passing.
+# CD — build, scan and publish the container images, then (optionally) deploy.
 #
-# There's no official GitHub-provided template for this (GitHub's own
-# "deployments" starter workflows only cover Azure/AWS/GCP/Alibaba Cloud —
-# nothing for Render), so this is intentionally the smallest thing that
-# works: one curl call to Render's Deploy Hook.
+# This pipeline runs for real on GitHub's own runners; it needs no server of
+# yours. After CI has fully passed on main (or when started by hand) it:
+#   1. builds both Docker targets from the exact commit CI tested,
+#   2. smoke-tests them: boots Postgres -> migrations -> API and checks health,
+#      the DB connection, non-root and security headers (scripts/docker-smoke.sh),
+#   3. scans the runtime image (advisory — reports, never blocks),
+#   4. pushes them to GitHub Container Registry (ghcr.io) as
+#        ghcr.io/<owner>/portfolio-backend           (runtime — the API)
+#        ghcr.io/<owner>/portfolio-backend-migrate   (one-shot migrations)
+#      tagged :sha-<7 chars> and :latest,
+#   5. triggers a Render deploy IF a deploy hook is configured (otherwise it
+#      says so and finishes green).
 #
-# `workflow_run` (rather than putting this as a third job inside ci.yml)
-# means this only fires after ci.yml has *fully finished* on main — both
-# the "Lint, Test, Build" job and the new "E2E Tests" job — and only
-# proceeds if every job in that run succeeded. A broken build or a failing
-# e2e test never reaches production.
+# Run it from your own machine afterwards (see compose.ghcr.yaml):
+#   docker login ghcr.io          # PAT with read:packages, unless the package is public
+#   docker compose -f compose.yaml -f compose.ghcr.yaml pull
+#   docker compose -f compose.yaml -f compose.ghcr.yaml up -d --no-build
 #
-# One-time setup on Render's side:
-#   1. Create the Web Service on Render (connect this GitHub repo,
-#      runtime: Node — no Dockerfile needed).
-#   2. In that service's Settings tab, copy the "Deploy Hook" URL.
-#   3. Add it to this repo as a secret named RENDER_DEPLOY_HOOK_URL
-#      (Settings → Secrets and variables → Actions → New repository secret).
-#   4. Optional but recommended: set Render's "Pre-Deploy Command" to
-#      `npx prisma migrate deploy` so schema changes apply automatically
-#      on every deploy instead of needing to be run by hand.
+# `workflow_run` (rather than a job inside ci.yml) means this only fires after
+# ci.yml has fully finished on main, and only proceeds if every job in that run
+# succeeded — a broken build or failing e2e test never gets published.
+#
+# Optional Render setup (only if you use it):
+#   1. Create the Web Service on Render (this repo, runtime: Node).
+#   2. Copy its "Deploy Hook" URL from the service's Settings tab.
+#   3. Add it as the repository secret RENDER_DEPLOY_HOOK_URL.
+#   4. Set Render's "Pre-Deploy Command" to `npx prisma migrate deploy`.
 name: CD
 
 on:
@@ -27,29 +34,132 @@ on:
     workflows: ["CI"]
     types: [completed]
     branches: [main]
+  workflow_dispatch: {}
 
 permissions: {}
 
-# Never run two deploys at once; let a running one finish instead of cancelling it mid-deploy.
+# Never run two publishes/deploys at once; let a running one finish.
 concurrency:
-  group: cd-render
+  group: cd
   cancel-in-progress: false
 
+env:
+  IMAGE_NAME: portfolio-backend
+
 jobs:
-  deploy:
-    name: Deploy to Render
+  publish:
+    name: Build, scan and publish images
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      # For workflow_run, the default checkout is the *latest* main, which can be
+      # newer than the commit CI actually tested — so pin to the tested commit.
+      COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+    steps:
+      - name: Checkout the tested commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT_SHA }}
+          persist-credentials: false
+
+      - name: Compute image names and tags
+        id: meta
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"   # registry names must be lowercase
+          {
+            echo "runtime=ghcr.io/${owner}/${IMAGE_NAME}"
+            echo "migrate=ghcr.io/${owner}/${IMAGE_NAME}-migrate"
+            echo "sha_tag=sha-${COMMIT_SHA::7}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build runtime image
+        env:
+          RUNTIME: ${{ steps.meta.outputs.runtime }}
+          SHA_TAG: ${{ steps.meta.outputs.sha_tag }}
+        run: |
+          docker build --target runtime \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${COMMIT_SHA}" \
+            -t "${RUNTIME}:${SHA_TAG}" -t "${RUNTIME}:latest" .
+
+      - name: Build migrate image
+        env:
+          MIGRATE: ${{ steps.meta.outputs.migrate }}
+          SHA_TAG: ${{ steps.meta.outputs.sha_tag }}
+        run: |
+          docker build --target migrate \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${COMMIT_SHA}" \
+            -t "${MIGRATE}:${SHA_TAG}" -t "${MIGRATE}:latest" .
+
+      # The proof that it works: boots the real stack (Postgres -> migrations -> API)
+      # from the images just built and checks health, DB connectivity, non-root and
+      # security headers. Nothing is pushed unless this passes.
+      - name: Smoke test the built images
+        env:
+          RUNTIME_IMAGE: ${{ steps.meta.outputs.runtime }}:${{ steps.meta.outputs.sha_tag }}
+          MIGRATE_IMAGE: ${{ steps.meta.outputs.migrate }}:${{ steps.meta.outputs.sha_tag }}
+        run: bash scripts/docker-smoke.sh
+
+      # Advisory: reports HIGH/CRITICAL findings that have a fix, never blocks the
+      # publish. Runs from a saved tarball (no Docker socket mounted) and BEFORE the
+      # registry login below, so no credentials exist on the runner while it runs.
+      - name: Scan runtime image (advisory)
+        continue-on-error: true
+        env:
+          RUNTIME: ${{ steps.meta.outputs.runtime }}
+          SHA_TAG: ${{ steps.meta.outputs.sha_tag }}
+        run: |
+          docker save "${RUNTIME}:${SHA_TAG}" -o "${RUNNER_TEMP}/runtime.tar"
+          docker run --rm -v "${RUNNER_TEMP}:/scan:ro" aquasec/trivy:latest \
+            image --input /scan/runtime.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+
+      - name: Log in to GitHub Container Registry
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push images
+        env:
+          RUNTIME: ${{ steps.meta.outputs.runtime }}
+          MIGRATE: ${{ steps.meta.outputs.migrate }}
+        run: |
+          docker push --all-tags "${RUNTIME}"
+          docker push --all-tags "${MIGRATE}"
+
+      - name: Summary
+        env:
+          RUNTIME: ${{ steps.meta.outputs.runtime }}
+          MIGRATE: ${{ steps.meta.outputs.migrate }}
+          SHA_TAG: ${{ steps.meta.outputs.sha_tag }}
+        run: |
+          {
+            echo "### Published images"
+            echo ""
+            echo "- \`${RUNTIME}:${SHA_TAG}\` (also \`:latest\`)"
+            echo "- \`${MIGRATE}:${SHA_TAG}\` (also \`:latest\`)"
+            echo ""
+            echo "Run them with \`compose.ghcr.yaml\` — see the header of this workflow."
+            echo "First publish: the package is private; make it public or \`docker login ghcr.io\` with a PAT (read:packages)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-render:
+    name: Deploy to Render (optional)
+    needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: github.event.workflow_run.conclusion == 'success'
-    # Mapped to env so the step can test it (secrets can't be used in `if:`) and
-    # so the URL is never interpolated into the script text.
+    # Mapped to env so steps can test it (secrets can't be used in `if:`) and so the
+    # URL is never interpolated into script text.
     env:
       RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
 
     steps:
-      # Skips cleanly (green) when no hook is configured — e.g. if the backend runs
-      # from Docker on your own machine and Render isn't used — instead of failing
-      # `curl` with an empty URL and putting a red X on every push to main.
       - name: Trigger Render deploy
         if: ${{ env.RENDER_DEPLOY_HOOK_URL != '' }}
         run: |
@@ -58,4 +168,4 @@ jobs:
 
       - name: No deploy hook configured
         if: ${{ env.RENDER_DEPLOY_HOOK_URL == '' }}
-        run: echo "::notice::RENDER_DEPLOY_HOOK_URL is not set; skipping deploy."
+        run: echo "::notice::RENDER_DEPLOY_HOOK_URL is not set; images were published, no Render deploy triggered."

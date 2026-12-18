@@ -1,0 +1,22 @@
+# Run the images published by the CD workflow instead of building locally.
+#
+#   cp .env.docker.example .env.docker      # once, then fill in real values
+#   export GHCR_OWNER=<your-github-username-lowercase>
+#   docker login ghcr.io                    # PAT with read:packages (skip if the package is public)
+#   docker compose -f compose.yaml -f compose.ghcr.yaml pull
+#   docker compose -f compose.yaml -f compose.ghcr.yaml up -d --no-build
+#
+# Pin a specific build with GHCR_TAG=sha-abc1234 (see the CD run summary);
+# defaults to :latest. Needs Docker Compose >= 2.24 for `!reset`.
+#
+# This file only swaps `build:` for `image:`; hardening, healthchecks, the DB and
+# the migrate-then-start ordering all come from compose.yaml.
+
+services:
+  migrate:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER to your lowercase GitHub username}/portfolio-backend-migrate:${GHCR_TAG:-latest}
+    build: !reset null
+
+  api:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER to your lowercase GitHub username}/portfolio-backend:${GHCR_TAG:-latest}
+    build: !reset null

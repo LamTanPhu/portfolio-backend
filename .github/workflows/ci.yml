@@ -116,6 +116,15 @@ jobs:
         run: |
           cp .env.docker.example .env.docker
           docker compose config -q
+          # The registry override used by the CD-published images must keep parsing too.
+          GHCR_OWNER=example docker compose -f compose.yaml -f compose.ghcr.yaml config -q
+
+      # Boots the real stack from the images built above and checks it end to end.
+      - name: Smoke test (Postgres -> migrations -> API)
+        env:
+          RUNTIME_IMAGE: portfolio-backend
+          MIGRATE_IMAGE: portfolio-backend-migrate
+        run: bash scripts/docker-smoke.sh
 
   # NEW: integration/e2e job — separate from the unit-test job above
   # because it needs a real Postgres instance, which the unit tests
