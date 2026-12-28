@@ -6,7 +6,7 @@ name: portfolio
 
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     env_file: .env.docker               # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
     volumes:
