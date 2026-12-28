@@ -12,6 +12,7 @@
  * three states so that regression can't creep back in unnoticed.
  */
 
+import { GetAllCertificationsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllCertificationsForAdminQuery'
 import { Test, TestingModule } from '@nestjs/testing'
 import { CertificationController } from './certification.controller'
 import { GetCertificationsQuery } from '../../../application/use-cases/queries/skill/certificate/GetCertificationsQuery'
@@ -38,6 +39,7 @@ describe('CertificationController', () => {
         const module: TestingModule = await Test.createTestingModule({
             controllers: [CertificationController],
             providers: [
+                { provide: GetAllCertificationsForAdminQuery, useValue: { execute: jest.fn() } },
                 { provide: GetCertificationsQuery, useValue: mockGetQuery },
                 { provide: CreateCertificationCommand, useValue: mockCreate },
                 { provide: UpdateCertificationCommand, useValue: mockUpdate },

@@ -5,6 +5,7 @@
  * Uses split Read/Write repositories and caching support.
  */
 
+import { GetAllSkillsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllSkillsForAdminQuery'
 import { Module } from '@nestjs/common'
 import { CacheInfrastructureModule } from '../../../infrastructure/cache/cache.module'
 import { AuthModule } from '../auth/auth.module'
@@ -27,6 +28,7 @@ import { PrismaSkillWriteRepository } from '../../../infrastructure/database/rep
     controllers: [SkillController],
 
     providers: [
+        GetAllSkillsForAdminQuery,
         // Repositories
         PrismaSkillReadRepository,
         PrismaSkillWriteRepository,

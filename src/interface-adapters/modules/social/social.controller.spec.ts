@@ -2,6 +2,7 @@
  * @fileoverview SocialController Unit Tests
  */
 
+import { GetAllSocialAccountsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllSocialAccountsForAdminQuery'
 import { GUARDS_METADATA } from '@nestjs/common/constants'
 import { Test, TestingModule } from '@nestjs/testing'
 import { SocialController } from './social.controller'
@@ -29,6 +30,7 @@ describe('SocialController', () => {
         const module: TestingModule = await Test.createTestingModule({
             controllers: [SocialController],
             providers: [
+                { provide: GetAllSocialAccountsForAdminQuery, useValue: { execute: jest.fn() } },
                 { provide: GetPublicSocialAccountsQuery, useValue: mockGetPublic },
                 { provide: CreateSocialAccountCommand, useValue: mockCreate },
                 { provide: UpdateSocialAccountCommand, useValue: mockUpdate },

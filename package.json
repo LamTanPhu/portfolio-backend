@@ -192,11 +192,17 @@
     "deepmerge-ts": "^8.0.1",
     "glob": "^14.0.2",
     "test-exclude": "^8.0.0",
-    "mysql2": "^3.23.1",
+    "mysql2": "3.26.6",
     "browserslist": "^4.28.7",
     "multer": "2.5.0",
     "minimatch": "^11.0.1",
-    "effect": "^3.22.1"
+    "effect": "^3.22.1",
+    "@stryker-mutator/instrumenter": {
+      "semver": "^7.8.6"
+    },
+    "@stryker-mutator/jest-runner": {
+      "semver": "^7.8.6"
+    }
   },
   "allowScripts": {
     "bcrypt@6.0.0": true,

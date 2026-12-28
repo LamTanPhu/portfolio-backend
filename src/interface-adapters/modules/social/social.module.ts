@@ -5,6 +5,7 @@
  * Uses split Read/Write repositories and caching support.
  */
 
+import { GetAllSocialAccountsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllSocialAccountsForAdminQuery'
 import { Module } from '@nestjs/common'
 import { AuthModule } from '../auth/auth.module'
 import { CacheInfrastructureModule } from '../../../infrastructure/cache/cache.module'
@@ -26,6 +27,7 @@ import { PrismaSocialAccountWriteRepository } from '../../../infrastructure/data
     controllers: [SocialController],
 
     providers: [
+        GetAllSocialAccountsForAdminQuery,
         // Repositories
         PrismaSocialAccountReadRepository,
         PrismaSocialAccountWriteRepository,

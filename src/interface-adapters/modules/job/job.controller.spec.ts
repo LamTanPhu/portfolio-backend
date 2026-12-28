@@ -7,6 +7,7 @@
  * indistinguishable from omitting the field — see the test below.
  */
 
+import { GetAllJobsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllJobsForAdminQuery'
 import { Test, TestingModule } from '@nestjs/testing'
 import { JobController } from './job.controller'
 import { GetJobsQuery } from '../../../application/use-cases/queries/skill/jobs/GetJobsQuery'
@@ -33,6 +34,7 @@ describe('JobController', () => {
         const module: TestingModule = await Test.createTestingModule({
             controllers: [JobController],
             providers: [
+                { provide: GetAllJobsForAdminQuery, useValue: { execute: jest.fn() } },
                 { provide: GetJobsQuery, useValue: mockGetQuery },
                 { provide: CreateJobCommand, useValue: mockCreate },
                 { provide: UpdateJobCommand, useValue: mockUpdate },

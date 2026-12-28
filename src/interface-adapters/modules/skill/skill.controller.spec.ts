@@ -2,6 +2,7 @@
  * @fileoverview SkillController Unit Tests
  */
 
+import { GetAllSkillsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllSkillsForAdminQuery'
 import { GUARDS_METADATA } from '@nestjs/common/constants'
 import { Test, TestingModule } from '@nestjs/testing'
 import { SkillController } from './skill.controller'
@@ -30,6 +31,7 @@ describe('SkillController', () => {
         const module: TestingModule = await Test.createTestingModule({
             controllers: [SkillController],
             providers: [
+                { provide: GetAllSkillsForAdminQuery, useValue: { execute: jest.fn() } },
                 { provide: GetPublishedSkillsQuery, useValue: mockGetPublished },
                 { provide: CreateSkillCommand, useValue: mockCreate },
                 { provide: UpdateSkillCommand, useValue: mockUpdate },

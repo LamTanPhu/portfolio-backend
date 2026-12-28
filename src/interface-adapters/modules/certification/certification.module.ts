@@ -7,6 +7,7 @@
  * - Clear dependency flow
  */
 
+import { GetAllCertificationsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllCertificationsForAdminQuery'
 import { Module } from '@nestjs/common'
 import { AuthModule } from '../auth/auth.module'
 import { CacheInfrastructureModule } from '../../../infrastructure/cache/cache.module'
@@ -32,6 +33,7 @@ import { PrismaCertificationWriteRepository } from '../../../infrastructure/data
     controllers: [CertificationController],
 
     providers: [
+        GetAllCertificationsForAdminQuery,
         // Infrastructure Implementations
         PrismaCertificationReadRepository,
         PrismaCertificationWriteRepository,

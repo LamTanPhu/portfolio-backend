@@ -10,4 +10,5 @@ export interface CertificationDTO {
     url: string
     startDate: string
     endDate: string | null
+    isPublished?: boolean // admin listing only
 }

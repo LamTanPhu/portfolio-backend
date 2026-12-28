@@ -275,6 +275,9 @@ export class AuthService implements OnModuleInit {
             throw new UnauthorizedError('Invalid or expired token')
         }
 
+        // Refresh tokens share the secret, issuer and audience: only access tokens carry `role`.
+        if (payload.role !== 'admin') throw new UnauthorizedError('Invalid token type')
+
         const revoked = await this.isTokenRevoked(payload.jti)
         if (revoked) throw new UnauthorizedError('Token has been revoked')
 

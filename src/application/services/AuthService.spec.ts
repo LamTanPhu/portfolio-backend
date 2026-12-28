@@ -283,6 +283,15 @@ describe('AuthService', () => {
     // verifyAccessToken()
     // ===========================================================================
     describe('verifyAccessToken()', () => {
+        it('rejects a refresh token presented as an access token', async () => {
+            const payload = { ...makeAccessPayload(), role: undefined, type: 'refresh' }
+            mockJwtService.verifyAsync.mockResolvedValue(payload)
+
+            await expect(service.verifyAccessToken('refresh-token', 'test-fingerprint')).rejects.toThrow(
+                'Invalid token type',
+            )
+        })
+
         it('returns payload for a valid non-revoked token', async () => {
             const payload = makeAccessPayload()
             mockJwtService.verifyAsync.mockResolvedValue(payload)

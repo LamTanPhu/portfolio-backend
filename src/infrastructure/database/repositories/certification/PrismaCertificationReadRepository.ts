@@ -32,4 +32,17 @@ export class PrismaCertificationReadRepository implements ICertificationReadRepo
             endDate: row.endDate?.toISOString() ?? null,
         }))
     }
+
+    async findAll(): Promise<CertificationDTO[]> {
+        const rows = await this.prisma.client.certification.findMany({ orderBy: { startDate: 'desc' } })
+
+        return rows.map((row) => ({
+            id: row.id,
+            name: row.name,
+            url: row.url,
+            startDate: row.startDate.toISOString(),
+            endDate: row.endDate?.toISOString() ?? null,
+            isPublished: row.isPublished,
+        }))
+    }
 }

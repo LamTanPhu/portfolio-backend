@@ -8,6 +8,7 @@
  * - userId is extracted from JWT payload — never trusted from client input
  */
 
+import { GetAllJobsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllJobsForAdminQuery'
 import {
     Body,
     Controller,
@@ -44,7 +45,14 @@ export class JobController {
         private readonly createCommand: CreateJobCommand,
         private readonly updateCommand: UpdateJobCommand,
         private readonly deleteCommand: DeleteJobCommand,
+        private readonly getAllForAdmin: GetAllJobsForAdminQuery,
     ) {}
+
+    @Get('admin')
+    @UseGuards(JwtAuthGuard)
+    async findAllForAdmin(): Promise<JobDTO[]> {
+        return this.getAllForAdmin.execute()
+    }
 
     // ===========================================================================
     // Public Endpoints

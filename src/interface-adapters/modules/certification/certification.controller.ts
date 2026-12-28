@@ -1,3 +1,4 @@
+import { GetAllCertificationsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllCertificationsForAdminQuery'
 import {
     Body,
     Controller,
@@ -38,7 +39,14 @@ export class CertificationController {
         private readonly createCommand: CreateCertificationCommand,
         private readonly updateCommand: UpdateCertificationCommand,
         private readonly deleteCommand: DeleteCertificationCommand,
+        private readonly getAllForAdmin: GetAllCertificationsForAdminQuery,
     ) {}
+
+    @Get('admin')
+    @UseGuards(JwtAuthGuard)
+    async findAllForAdmin(): Promise<CertificationDTO[]> {
+        return this.getAllForAdmin.execute()
+    }
 
     // ===========================================================================
     // GET /api/certifications

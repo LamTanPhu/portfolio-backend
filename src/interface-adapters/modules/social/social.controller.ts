@@ -4,6 +4,7 @@
  * Handles social account links for the public portfolio and admin management.
  */
 
+import { GetAllSocialAccountsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllSocialAccountsForAdminQuery'
 import {
     Body,
     Controller,
@@ -40,7 +41,14 @@ export class SocialController {
         private readonly createCommand: CreateSocialAccountCommand,
         private readonly updateCommand: UpdateSocialAccountCommand,
         private readonly deleteCommand: DeleteSocialAccountCommand,
+        private readonly getAllForAdmin: GetAllSocialAccountsForAdminQuery,
     ) {}
+
+    @Get('admin')
+    @UseGuards(JwtAuthGuard)
+    async findAllForAdmin(): Promise<SocialAccountDTO[]> {
+        return this.getAllForAdmin.execute()
+    }
 
     @Get()
     @Throttle({ default: { limit: 120, ttl: 60_000 } })

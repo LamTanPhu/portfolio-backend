@@ -8,6 +8,7 @@
  * - userId is extracted from JWT payload — never trusted from client input
  */
 
+import { GetAllEducationForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllEducationForAdminQuery'
 import {
     Body,
     Controller,
@@ -44,7 +45,14 @@ export class EducationController {
         private readonly createCommand: CreateEducationCommand,
         private readonly updateCommand: UpdateEducationCommand,
         private readonly deleteCommand: DeleteEducationCommand,
+        private readonly getAllForAdmin: GetAllEducationForAdminQuery,
     ) {}
+
+    @Get('admin')
+    @UseGuards(JwtAuthGuard)
+    async findAllForAdmin(): Promise<EducationDTO[]> {
+        return this.getAllForAdmin.execute()
+    }
 
     // ===========================================================================
     // Public Endpoints

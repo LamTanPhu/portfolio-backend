@@ -4,6 +4,7 @@
  * Handles skill-related endpoints for public portfolio and admin management.
  */
 
+import { GetAllSkillsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllSkillsForAdminQuery'
 import {
     Body,
     Controller,
@@ -40,7 +41,14 @@ export class SkillController {
         private readonly createCommand: CreateSkillCommand,
         private readonly updateCommand: UpdateSkillCommand,
         private readonly deleteCommand: DeleteSkillCommand,
+        private readonly getAllForAdmin: GetAllSkillsForAdminQuery,
     ) {}
+
+    @Get('admin')
+    @UseGuards(JwtAuthGuard)
+    async findAllForAdmin(): Promise<SkillDTO[]> {
+        return this.getAllForAdmin.execute()
+    }
 
     @Get()
     @Throttle({ default: { limit: 120, ttl: 60_000 } })

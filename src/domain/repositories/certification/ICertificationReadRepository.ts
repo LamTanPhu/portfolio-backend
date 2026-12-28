@@ -8,4 +8,5 @@ import { CertificationDTO } from '../../../application/dtos/certification/Certif
 // =============================================================================
 export interface ICertificationReadRepository {
     findPublished(): Promise<CertificationDTO[]>
+    findAll(): Promise<CertificationDTO[]>
 }

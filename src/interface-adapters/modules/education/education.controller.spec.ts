@@ -7,6 +7,7 @@
  * from omitting the field — see the test below that locks in this behavior.
  */
 
+import { GetAllEducationForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllEducationForAdminQuery'
 import { Test, TestingModule } from '@nestjs/testing'
 import { EducationController } from './education.controller'
 import { GetEducationQuery } from '../../../application/use-cases/queries/skill/education/GetEducationQuery'
@@ -33,6 +34,7 @@ describe('EducationController', () => {
         const module: TestingModule = await Test.createTestingModule({
             controllers: [EducationController],
             providers: [
+                { provide: GetAllEducationForAdminQuery, useValue: { execute: jest.fn() } },
                 { provide: GetEducationQuery, useValue: mockGetQuery },
                 { provide: CreateEducationCommand, useValue: mockCreate },
                 { provide: UpdateEducationCommand, useValue: mockUpdate },

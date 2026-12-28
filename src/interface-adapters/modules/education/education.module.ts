@@ -5,6 +5,7 @@
  * Uses split Read/Write repositories and proper caching.
  */
 
+import { GetAllEducationForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllEducationForAdminQuery'
 import { Module } from '@nestjs/common'
 import { AuthModule } from '../auth/auth.module'
 import { CacheInfrastructureModule } from '../../../infrastructure/cache/cache.module'
@@ -30,6 +31,7 @@ import { PrismaEducationWriteRepository } from '../../../infrastructure/database
     controllers: [EducationController],
 
     providers: [
+        GetAllEducationForAdminQuery,
         // Repositories
         PrismaEducationReadRepository,
         PrismaEducationWriteRepository,

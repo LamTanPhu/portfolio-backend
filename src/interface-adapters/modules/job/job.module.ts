@@ -5,6 +5,7 @@
  * Uses split Read/Write repositories and proper caching.
  */
 
+import { GetAllJobsForAdminQuery } from '../../../application/use-cases/queries/admin/GetAllJobsForAdminQuery'
 import { Module } from '@nestjs/common'
 import { CacheInfrastructureModule } from '../../../infrastructure/cache/cache.module'
 import { AuthModule } from '../auth/auth.module'
@@ -27,6 +28,7 @@ import { PrismaJobWriteRepository } from '../../../infrastructure/database/repos
     controllers: [JobController],
 
     providers: [
+        GetAllJobsForAdminQuery,
         // Repositories
         PrismaJobReadRepository,
         PrismaJobWriteRepository,
