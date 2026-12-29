@@ -32,7 +32,7 @@ export class CreateEducationDto {
         description: 'Institution website URL',
         example: 'https://fpt.edu.vn',
     })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     instituteUrl?: string | null
 
@@ -93,7 +93,7 @@ export class UpdateEducationDto {
         description: 'Institution website URL',
         example: 'https://fpt.edu.vn',
     })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     instituteUrl?: string | null
 

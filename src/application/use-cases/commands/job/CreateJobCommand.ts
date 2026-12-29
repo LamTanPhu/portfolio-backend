@@ -4,6 +4,7 @@
  * Creates a new work experience record and invalidates the public cache.
  */
 
+import { DateRange } from '../../../../domain/value-objects/DateRange'
 import { Injectable, Inject } from '@nestjs/common'
 import type { IJobWriteRepository, CreateJobInput } from '../../../../domain/repositories/job/IJobWriteRepository'
 import type { ICacheInvalidationService } from '../../../ports/ICacheInvalidationService'
@@ -21,6 +22,7 @@ export class CreateJobCommand {
     ) {}
 
     async execute(input: CreateJobInput): Promise<JobDTO> {
+        new DateRange(input.startedAt, input.endedAt) // rejects end before start
         const job = await this.repo.create(input)
 
         // Invalidate public job list cache

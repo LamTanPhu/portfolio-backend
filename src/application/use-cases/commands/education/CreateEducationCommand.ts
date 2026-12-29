@@ -2,6 +2,7 @@
  * @fileoverview CreateEducationCommand
  */
 
+import { DateRange } from '../../../../domain/value-objects/DateRange'
 import { Injectable, Inject } from '@nestjs/common'
 import type {
     IEducationWriteRepository,
@@ -22,6 +23,7 @@ export class CreateEducationCommand {
     ) {}
 
     async execute(input: CreateEducationInput): Promise<EducationDTO> {
+        new DateRange(input.startedAt, input.endedAt) // rejects end before start
         const education = await this.repo.create(input)
 
         await this.cacheService.invalidatePublicEducation()

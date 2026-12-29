@@ -133,12 +133,12 @@ describe('JobController', () => {
             )
         })
 
-        it('KNOWN BUG: sending endedAt: null to un-end a job resolves to undefined, not null — the clear is silently dropped', async () => {
+        it('passes endedAt: null through to un-end a job, clearing the stored date', async () => {
             mockUpdate.execute.mockResolvedValue({ id: 1 })
 
             await controller.update(1, { endedAt: null })
 
-            expect(mockUpdate.execute).toHaveBeenCalledWith(expect.objectContaining({ endedAt: undefined }))
+            expect(mockUpdate.execute).toHaveBeenCalledWith(expect.objectContaining({ endedAt: null }))
         })
 
         it('passes isPublic through unmodified so the record can be hidden or shown', async () => {

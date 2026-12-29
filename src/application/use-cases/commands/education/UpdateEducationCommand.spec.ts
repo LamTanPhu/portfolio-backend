@@ -12,6 +12,10 @@ const mockRepo = {
     update: jest.fn(),
 }
 
+const mockReadRepo = {
+    findAll: jest.fn().mockResolvedValue([{ id: 1, startedAt: '2022-01-01T00:00:00.000Z', endedAt: null }]),
+}
+
 const mockCacheService = {
     invalidatePublicEducation: jest.fn(),
 }
@@ -43,6 +47,7 @@ describe('UpdateEducationCommand', () => {
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 UpdateEducationCommand,
+                { provide: 'IEducationReadRepository', useValue: mockReadRepo },
                 { provide: 'IEducationWriteRepository', useValue: mockRepo },
                 { provide: CACHE_INVALIDATION_SERVICE, useValue: mockCacheService },
             ],
@@ -90,5 +95,12 @@ describe('UpdateEducationCommand', () => {
         mockRepo.update.mockRejectedValue(new Error('not found'))
 
         await expect(command.execute({ id: 999, degreeName: 'x' })).rejects.toThrow('not found')
+    })
+
+    it('rejects a new end date that precedes the stored start date', async () => {
+        await expect(command.execute({ id: 1, endedAt: new Date('2021-01-01') })).rejects.toThrow(
+            'End date cannot be before start date',
+        )
+        expect(mockRepo.update).not.toHaveBeenCalled()
     })
 })

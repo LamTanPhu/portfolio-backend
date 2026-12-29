@@ -12,12 +12,12 @@ export class CreateSocialAccountDto {
     name!: string
 
     @ApiProperty({ description: 'Profile URL', example: 'https://github.com/LamTanPhu' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsNotEmpty()
     url!: string
 
     @ApiPropertyOptional({ description: 'Icon image URL', example: 'https://cdn.example.com/github.svg' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     imageUrl?: string | null
 
@@ -38,12 +38,12 @@ export class UpdateSocialAccountDto {
     name?: string
 
     @ApiPropertyOptional({ description: 'Profile URL', example: 'https://linkedin.com/in/lamtanphu' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     url?: string
 
     @ApiPropertyOptional({ description: 'Icon image URL', example: 'https://cdn.example.com/linkedin.svg' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     imageUrl?: string | null
 

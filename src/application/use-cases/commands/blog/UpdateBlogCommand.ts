@@ -53,7 +53,9 @@ export class UpdateBlogCommand {
         // Auto-set publishedAt when publishing for the first time.
         // Spread into new object — avoids mutating the caller's input.
         const payload: UpdateBlogInput =
-            data.isPublished === true && !data.publishedAt ? { ...data, publishedAt: new Date() } : { ...data }
+            data.isPublished === true && !data.publishedAt && !existing.publishedAt
+                ? { ...data, publishedAt: new Date() }
+                : { ...data }
 
         const updatedBlog = await this.writeRepo.update(id, payload)
 

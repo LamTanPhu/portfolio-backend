@@ -4,6 +4,9 @@
  * Updates an education record and invalidates the public cache.
  */
 
+import type { IEducationReadRepository } from '../../../../domain/repositories/education/IEducationReadRepository'
+import { NotFoundError } from '../../../../domain/errors/NotFoundError'
+import { DateRange } from '../../../../domain/value-objects/DateRange'
 import { Injectable, Inject } from '@nestjs/common'
 import type {
     IEducationWriteRepository,
@@ -25,10 +28,14 @@ export class UpdateEducationCommand {
 
         @Inject(CACHE_INVALIDATION_SERVICE)
         private readonly cacheService: ICacheInvalidationService,
+        @Inject('IEducationReadRepository')
+        private readonly readRepo: IEducationReadRepository,
     ) {}
 
     async execute(input: UpdateInput): Promise<EducationDTO> {
         const { id, ...data } = input
+        if (data.startedAt !== undefined || data.endedAt !== undefined)
+            await this.assertDateOrder(id, data.startedAt, data.endedAt)
 
         const updated = await this.repo.update(id, data)
 
@@ -45,5 +52,13 @@ export class UpdateEducationCommand {
             isCompleted: updated.isCompleted,
             isPublic: updated.isPublic,
         }
+    }
+
+    // A PATCH may carry only one of the two dates, so compare against the stored one.
+    private async assertDateOrder(id: number, start?: Date, end?: Date | null): Promise<void> {
+        const current = (await this.readRepo.findAll()).find((record) => record.id === id)
+        if (!current) throw new NotFoundError(`Education not found: ${id}`)
+        const storedEnd = current.endedAt ? new Date(current.endedAt) : null
+        new DateRange(start ?? new Date(current.startedAt), end === undefined ? storedEnd : end)
     }
 }

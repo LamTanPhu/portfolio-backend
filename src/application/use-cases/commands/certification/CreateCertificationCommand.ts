@@ -5,6 +5,7 @@
  * so the new item appears immediately on the frontend.
  */
 
+import { DateRange } from '../../../../domain/value-objects/DateRange'
 import { Injectable, Inject } from '@nestjs/common'
 import type {
     ICertificationWriteRepository,
@@ -25,6 +26,7 @@ export class CreateCertificationCommand {
     ) {}
 
     async execute(input: CreateCertificationInput): Promise<CertificationDTO> {
+        new DateRange(input.startDate, input.endDate) // rejects end before start
         const certification = await this.repo.create(input)
 
         // Invalidate public list cache so new certification shows up immediately

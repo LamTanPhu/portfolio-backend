@@ -45,17 +45,17 @@ export class CreateProjectDto {
     isPublished?: boolean
 
     @ApiPropertyOptional({ description: 'Repository URL', example: 'https://github.com/user/repo' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     repoUrl?: string | null
 
     @ApiPropertyOptional({ description: 'Live demo URL', example: 'https://demo.example.com' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     liveUrl?: string | null
 
     @ApiPropertyOptional({ description: 'Thumbnail image URL', example: 'https://cdn.example.com/thumb.png' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     thumbnailUrl?: string | null
 }
@@ -92,17 +92,17 @@ export class UpdateProjectDto {
     isPublished?: boolean
 
     @ApiPropertyOptional({ description: 'Repository URL', example: 'https://github.com/user/repo' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     repoUrl?: string | null
 
     @ApiPropertyOptional({ description: 'Live demo URL', example: 'https://demo.example.com' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     liveUrl?: string | null
 
     @ApiPropertyOptional({ description: 'Thumbnail image URL', example: 'https://cdn.example.com/thumb.png' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     thumbnailUrl?: string | null
 }

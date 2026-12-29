@@ -14,7 +14,7 @@ export class CreateCertificationDto {
     name!: string
 
     @ApiProperty({ description: 'Certificate or credential URL', example: 'https://coursera.org/verify/abc123' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsNotEmpty()
     url!: string
 
@@ -44,7 +44,7 @@ export class UpdateCertificationDto {
     name?: string
 
     @ApiPropertyOptional({ description: 'Credential URL', example: 'https://coursera.org/verify/abc123' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     url?: string
 

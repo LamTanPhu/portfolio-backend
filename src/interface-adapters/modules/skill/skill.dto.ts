@@ -21,7 +21,7 @@ export class CreateSkillDto {
     name!: string
 
     @ApiPropertyOptional({ description: 'Icon/image URL', example: 'https://cdn.example.com/ts.svg' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     imageUrl?: string | null
 
@@ -51,7 +51,7 @@ export class UpdateSkillDto {
     name?: string
 
     @ApiPropertyOptional({ description: 'Icon/image URL', example: 'https://cdn.example.com/ts.svg' })
-    @IsUrl()
+    @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
     @IsOptional()
     imageUrl?: string | null
 
